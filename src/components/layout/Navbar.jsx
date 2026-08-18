@@ -1,88 +1,74 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import SpecularButton from '../common/SpecularButton';
-
-const NAV_ITEMS = [
-  { label: 'Home', sectionId: 'home' },
-  { label: 'Problem', sectionId: 'problem' },
-  { label: 'Solution', sectionId: 'solution' },
-];
+import { useContext } from 'react'
+import { Link } from 'react-router-dom'
+import gsap from 'gsap'
+import { NavbarContext } from '../../context/NavbarContext'
+import { useMouseOriginFill } from '../../hooks/useMouseOriginFill'
 
 export default function Navbar() {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('Home');
-  const [scrolled, setScrolled] = useState(false);
+  const [, setNavOpen] = useContext(NavbarContext)
 
-  // Track scroll position for backdrop-blur effect
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const handleNavClick = (item) => {
-    setActiveTab(item.label);
-    const section = document.getElementById(item.sectionId);
-    if (section) {
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const { buttonRef, fillRef } = useMouseOriginFill({
+    fillColor: '#84cc16',
+    enterDuration: 0.48,
+    exitDuration: 0.4,
+    ease: 'power3.out',
+    onEnter: (button) => {
+      const bars = button.querySelectorAll('.hamburger-bar')
+      if (bars.length > 0) {
+        gsap.to(bars, {
+          backgroundColor: '#000000',
+          scaleX: 1.05,
+          duration: 0.35,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        })
+      }
+    },
+    onExit: (button) => {
+      const bars = button.querySelectorAll('.hamburger-bar')
+      if (bars.length > 0) {
+        gsap.to(bars, {
+          backgroundColor: '#ffffff',
+          scaleX: 1,
+          duration: 0.35,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        })
+      }
+    },
+  })
 
   return (
-    <nav
-      className={`
-        fixed top-0 left-0 right-0 z-50
-        flex items-center justify-between
-        px-8 py-4
-        transition-all duration-300
-        ${scrolled
-          ? 'bg-[#0a0a0b]/80 backdrop-blur-xl border-b border-white/[0.06]'
-          : 'bg-transparent border-b border-transparent'
-        }
-      `}
-    >
-      {/* Left — Segmented tab group */}
-      <div className="flex items-center bg-white/[0.06] rounded-full p-1 gap-0.5">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeTab === item.label;
-          return (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => handleNavClick(item)}
-              className={`
-                relative px-5 py-2 rounded-full text-sm font-medium
-                transition-colors duration-200 cursor-pointer
-                ${isActive
-                  ? 'text-[#0a0a0b]'
-                  : 'text-neutral-400 hover:text-neutral-200'
-                }
-              `}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="activeNavPill"
-                  className="absolute inset-0 bg-white rounded-full shadow-sm"
-                  transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
-                />
-              )}
-              <span className="relative z-10">{item.label}</span>
-            </button>
-          );
-        })}
+    <header className="fixed top-0 w-full flex items-center justify-between z-50 pointer-events-none p-4 lg:p-6 3xl:p-8 4xl:p-12">
+      <div className="pointer-events-auto flex items-center">
+        <Link
+          to="/"
+          onClick={() => setNavOpen(false)}
+          className="inline-flex items-center cursor-pointer transition-opacity hover:opacity-80"
+          aria-label="Home"
+        >
+          <img
+            src="/assets/logo/logo.svg"
+            alt="Dfence Logo"
+            className="h-7 sm:h-8 lg:h-9 3xl:h-12 4xl:h-16 w-auto object-contain"
+          />
+        </Link>
       </div>
-
-      {/* Right — Dashboard CTA */}
-      <SpecularButton
-        size="sm"
-        radius={999}
-        baseColor="#525252"
-        lineColor="#ffffff"
-        onClick={() => navigate('/dashboard')}
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => {
+          setNavOpen(true)
+        }}
+        aria-label="Open menu"
+        className="pointer-events-auto group relative h-10 lg:h-14 3xl:h-18 4xl:h-22 w-24 lg:w-40 3xl:w-52 4xl:w-64 bg-transparent border border-white/10 overflow-hidden cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#84cc16]"
       >
-        Go to Dashboard &nbsp;→
-      </SpecularButton>
-    </nav>
-  );
+        <span ref={fillRef} className="pointer-events-none" />
+        <div className="relative z-10 h-full px-5 lg:px-8 3xl:px-10 4xl:px-12 flex flex-col justify-center items-end gap-1 lg:gap-1.5 3xl:gap-2 4xl:gap-2.5 pointer-events-none">
+          <div className="hamburger-bar w-8 lg:w-14 3xl:w-18 4xl:w-24 h-0.5 3xl:h-1 bg-white origin-right pointer-events-none" />
+          <div className="hamburger-bar w-5 lg:w-8 3xl:w-11 4xl:w-14 h-0.5 3xl:h-1 bg-white origin-right pointer-events-none" />
+        </div>
+      </button>
+    </header>
+  )
 }
